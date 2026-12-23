@@ -284,18 +284,18 @@ def test_bank_shape_and_seed_idempotent(app):
     from app.quiz.seed import seed_quiz_items
     with app.app_context():
         assert seed_quiz_items() == 0, "seed must be idempotent"
-        assert QuizItem.query.count() == 147
+        assert QuizItem.query.count() == 367
         counts = {}
         for item in QuizItem.query.all():
             counts[item.dimension] = counts.get(item.dimension, 0) + 1
         assert counts == {
-            "boldness": 20, "warmth": 20, "drive": 20, "steadiness": 19,
-            "curiosity": 18, "straightness": 18, "heat": 9, "humor": 7,
-            "community_focus": 9, "cadence": 7,
+            "boldness": 30, "warmth": 30, "drive": 30, "steadiness": 30,
+            "curiosity": 30, "straightness": 30, "heat": 47, "humor": 45,
+            "community_focus": 50, "cadence": 45,
         }
         ipip = QuizItem.query.filter(QuizItem.source.like("IPIP%")).count()
         original = QuizItem.query.filter_by(source="original").count()
-        assert ipip == 107 and original == 40
+        assert ipip == 172 and original == 195
         # Every consistency pair: exactly two items, opposite keying.
         groups = {}
         for item in QuizItem.query.filter(QuizItem.pair_group.isnot(None)).all():

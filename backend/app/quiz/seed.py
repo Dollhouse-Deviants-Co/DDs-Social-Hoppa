@@ -28,7 +28,10 @@ def seed_quiz_items() -> int:
                 dimension=dimension,
                 facet=facet,
                 # Highest-information items are listed first in the bank.
-                information_rank=round(1.0 - idx * 0.02, 4),
+                # The floor keeps ranks positive however deep a dimension
+                # grows; it does not change any rank the old formula gave
+                # (the deepest pre-expansion list ended at 0.62).
+                information_rank=max(round(1.0 - idx * 0.02, 4), 0.02),
                 style=style,
                 source=source,
                 keyed_direction=keyed,
