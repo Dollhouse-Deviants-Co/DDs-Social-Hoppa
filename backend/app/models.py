@@ -116,6 +116,14 @@ class QuizItem(db.Model):
     # IPIP item id, or "original" for items written for Jax.
     source = db.Column(db.String(120), nullable=False, default="original")
     active = db.Column(db.Boolean, nullable=False, default=True)
+    # Batch 1 additions: scoring key (+1 = agreement raises the dimension,
+    # -1 = agreement lowers it; reverse-keyed items score as 6 - response),
+    # the deliberate phrasing mix (plain | situated), and the consistency-pair
+    # tag — two items sharing a pair_group are near-duplicates with opposite
+    # keying, seeded far apart; disagreement lowers confidence, never accuses.
+    keyed_direction = db.Column(db.Integer, nullable=False, default=1)
+    phrasing = db.Column(db.String(16), nullable=False, default="plain")
+    pair_group = db.Column(db.String(40), nullable=True, index=True)
 
 
 class QuizAnswer(db.Model):
@@ -141,6 +149,10 @@ class PersonaProfile(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     is_active_presentation = db.Column(db.Boolean, nullable=False, default=False)
     archived = db.Column(db.Boolean, nullable=False, default=False)
+    # Batch 1: PLAN.md §3.2 dimension→behavior mapping, stored as data on
+    # every version (voice / comment-style / heat-weighting / presentation
+    # hints per dimension). Batch 2 renders it; Batch 1 writes it.
+    behavior_hints = db.Column(db.JSON, nullable=False, default=dict)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
     scores = db.relationship(

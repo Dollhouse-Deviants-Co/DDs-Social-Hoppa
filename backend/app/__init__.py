@@ -28,9 +28,11 @@ def create_app(test_config=None):
 
     from .auth import auth_bp
     from .platforms.twitter import twitter_bp
+    from .quiz.routes import quiz_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(twitter_bp)
+    app.register_blueprint(quiz_bp)
 
     @app.route("/healthz")
     def healthz():
@@ -38,6 +40,9 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()
+        # Batch 1: seed the quiz item bank (idempotent — safe every boot).
+        from .quiz.seed import seed_quiz_items
+        seed_quiz_items()
 
     return app
 
