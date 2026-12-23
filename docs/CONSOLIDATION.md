@@ -1,9 +1,18 @@
 # Consolidation Note — Batch 0 (Dec 23, 2026)
 
-This repository is the single surviving home of DD's - Social Hoppa'™. It was
-reached by **renaming Social-Hoppa-2** (the repo that held the hand-written
-Flask backend) and converging everything into it — not by creating a new
-repo. Its earlier commit history is Sonja's original work and is preserved.
+This repository — **Social-Hoppa-2, renamed DD's - Social Hoppa'™** — is the
+single surviving home of the product. The consolidation converged everything
+into the repo that held the hand-written Flask backend rather than creating
+a new repo, and its earlier commit history (Sonja's original work) is
+preserved. The consolidated Batch 0 content landed here on Dec 23, 2026.
+
+> **Status note (Dec 23, 2026):** the content convergence is complete and
+> verified in this repo. Two org-owner actions were still pending when this
+> note was written, because the automation tooling used for the consolidation
+> has no repository-rename or repository-delete operation: (1) the GitHub
+> rename of this repo from `Social-Hoppa-2` to `DDs-Social-Hoppa`, and
+> (2) deletion of the Emergent repo (below) after its salvage. This note will
+> be updated when both are done.
 
 ## What came from where
 
@@ -41,7 +50,9 @@ repo. Its earlier commit history is Sonja's original work and is preserved.
 
 ## End state
 
-One repo. The Emergent repository was deleted after its one salvageable file
-was copied here. Planning and research records (audit, quiz plan, age /
-competitor / international / relationship-data research, packaging research)
-live with the project documentation, outside this repo.
+One repo: this one, under its new name. The Emergent repository
+(`Social-Hoppa--Social-Media-Management-App`) is to be deleted by the org
+owner once its one salvageable file — copied here — is confirmed; see the
+status note at the top. Planning and research records (audit, quiz plan,
+age / competitor / international / relationship-data research, packaging
+research) live with the project documentation, outside this repo.
