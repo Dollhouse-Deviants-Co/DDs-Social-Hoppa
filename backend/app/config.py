@@ -36,3 +36,15 @@ def load_config(app):
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["SECRET_KEY"] = secret_key
     app.config["TOKEN_ENCRYPTION_KEY"] = token_key
+
+    # Payments (Batch 1.75). Optional at boot: the app must run before
+    # Stripe onboarding exists. Provider defaults to the fake provider for
+    # dev; production selects "stripe" once keys are configured. Secrets
+    # come from env only — never from code, never committed.
+    app.config["PAYMENT_PROVIDER"] = os.environ.get("PAYMENT_PROVIDER", "fake")
+    app.config["STRIPE_SECRET_KEY"] = os.environ.get("STRIPE_SECRET_KEY")
+    app.config["STRIPE_PUBLISHABLE_KEY"] = os.environ.get("STRIPE_PUBLISHABLE_KEY")
+    app.config["STRIPE_WEBHOOK_SECRET"] = os.environ.get("STRIPE_WEBHOOK_SECRET")
+    app.config["FAKE_PAYMENT_WEBHOOK_SECRET"] = os.environ.get(
+        "FAKE_PAYMENT_WEBHOOK_SECRET", "fake-webhook-secret"
+    )

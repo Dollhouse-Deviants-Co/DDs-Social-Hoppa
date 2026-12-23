@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "check:palettes": "node scripts/check-palettes.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },

@@ -322,3 +322,122 @@ class PlatformCapability(db.Model):
 
     notes = db.Column(db.Text, nullable=True)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Payments (Batch 1.75 base layer — provider-abstracted, entitlement-first)
+#
+# SECURITY RULE: payment instruments never touch this schema. There are NO
+# card / PAN / CVV / expiry columns anywhere — checkout is provider-hosted
+# and we store only provider-issued identifiers (customer id, subscription
+# id), subscription status, and entitlement flags. tests/test_payments.py
+# carries a schema guard that fails if a card-shaped column ever appears.
+# ---------------------------------------------------------------------------
+
+class PaymentCustomer(db.Model):
+    """Links a user to their customer record at a payment provider."""
+
+    __tablename__ = "payment_customers"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "provider", name="uq_payment_customer_user_provider"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    provider = db.Column(db.String(32), nullable=False)  # stripe | fake
+    provider_customer_id = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class Subscription(db.Model):
+    """A provider subscription, mirrored locally for status reads.
+
+    The provider is the source of truth; webhooks keep this row current.
+    Pricing and tiers are NOT modeled here — a subscription grants whatever
+    feature keys its webhook events carry.
+    """
+
+    __tablename__ = "subscriptions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    provider = db.Column(db.String(32), nullable=False)
+    provider_subscription_id = db.Column(db.String(255), unique=True, nullable=False)
+    status = db.Column(db.String(32), nullable=False, default="incomplete")
+    current_period_end = db.Column(db.DateTime(timezone=True), nullable=True)
+    cancel_at_period_end = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class Entitlement(db.Model):
+    """Current-state entitlement: does this user hold this feature key?
+
+    One row per (user, feature_key); `granted` flips as subscriptions start
+    and stop. The app checks entitlements — never the provider directly —
+    so providers and pricing can change without touching feature code.
+    """
+
+    __tablename__ = "entitlements"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "feature_key", name="uq_entitlement_user_feature"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    feature_key = db.Column(db.String(120), nullable=False)
+    granted = db.Column(db.Boolean, nullable=False, default=False)
+    # Where the current state came from, e.g. "stripe_webhook",
+    # "fake_webhook", "manual". Never a payment instrument reference.
+    source = db.Column(db.String(64), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class PaymentWebhookEvent(db.Model):
+    """One row per processed provider webhook event — the idempotency ledger.
+
+    A replayed event (same provider + provider_event_id) is acknowledged
+    but never applied twice.
+    """
+
+    __tablename__ = "payment_webhook_events"
+    __table_args__ = (
+        db.UniqueConstraint("provider", "provider_event_id",
+                            name="uq_webhook_event_provider_event"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    provider = db.Column(db.String(32), nullable=False)
+    provider_event_id = db.Column(db.String(255), nullable=False)
+    event_type = db.Column(db.String(120), nullable=False)
+    processed_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Accessibility settings (Batch 1.75 base layer — Sensory Suite as data)
+# ---------------------------------------------------------------------------
+
+class AccessibilitySettings(db.Model):
+    """Per-user Sensory Suite settings, persisted (AGENTS.md SOPs).
+
+    One row per user; a missing row means SOP defaults (see
+    app/accessibility.py DEFAULTS). The frontend mirrors these keys 1:1.
+    """
+
+    __tablename__ = "accessibility_settings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), unique=True, nullable=False, index=True)
+    # standard | deuteranomaly | protanomaly | deuteranopia | protanopia |
+    # tritanomaly | tritanopia | achromatopsia
+    palette = db.Column(db.String(32), nullable=False, default="standard")
+    tooltips_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    tooltip_delay_ms = db.Column(db.Integer, nullable=False, default=500)
+    scrollbar_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    scrollbar_width = db.Column(db.Integer, nullable=False, default=50)  # px, 24–64
+    safe_motion = db.Column(db.Boolean, nullable=False, default=False)
+    text_scale = db.Column(db.Float, nullable=False, default=1.0)
+    high_contrast = db.Column(db.Boolean, nullable=False, default=False)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)

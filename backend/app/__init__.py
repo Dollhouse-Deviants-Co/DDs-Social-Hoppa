@@ -26,13 +26,17 @@ def create_app(test_config=None):
 
     db.init_app(app)
 
+    from .accessibility import accessibility_bp
     from .auth import auth_bp
+    from .payments.routes import payments_bp
     from .platforms.twitter import twitter_bp
     from .quiz.routes import quiz_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(twitter_bp)
     app.register_blueprint(quiz_bp)
+    app.register_blueprint(payments_bp)
+    app.register_blueprint(accessibility_bp)
 
     @app.route("/healthz")
     def healthz():

@@ -7,3 +7,6 @@ requests>=2.31
 python-dotenv>=1.0
 psycopg[binary]>=3.1
 pytest>=8.0
+# Payments provider SDK — imported lazily by app/payments/stripe_provider.py
+# and only exercised once Stripe onboarding is submitted and keys are set.
+stripe>=10.0,<16.0
