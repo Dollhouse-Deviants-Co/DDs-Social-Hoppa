@@ -1,0 +1,45 @@
+"""DD's - Social Hoppa' — Flask application factory.
+
+Seeded from Social-Hoppa-2's main.py (Sonja's app factory pattern), cleaned
+per the Batch 0 consolidation scope.
+"""
+import os
+
+from flask import Flask, jsonify
+
+from . import crypto
+from .config import load_config
+from .extensions import db
+
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+
+    if test_config:
+        app.config.update(test_config)
+        if "TOKEN_ENCRYPTION_KEY" not in app.config:
+            raise RuntimeError("TOKEN_ENCRYPTION_KEY is required (tests must supply one).")
+    else:
+        load_config(app)
+
+    crypto.init_crypto(app.config["TOKEN_ENCRYPTION_KEY"])
+
+    db.init_app(app)
+
+    from .auth import auth_bp
+    from .platforms.twitter import twitter_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(twitter_bp)
+
+    @app.route("/healthz")
+    def healthz():
+        return jsonify({"ok": True, "app": "DD's - Social Hoppa'"})
+
+    with app.app_context():
+        db.create_all()
+
+    return app
+
+
+__all__ = ["create_app"]

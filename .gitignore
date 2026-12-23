@@ -1,8 +1,10 @@
+.env
+*.db
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
 node_modules/
-build/
-dist/
-coverage/
+frontend/dist/
 .DS_Store
-*.log
-.env*
-!.env.example

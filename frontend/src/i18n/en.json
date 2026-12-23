@@ -1,0 +1,10 @@
+{
+  "locale": "en",
+  "dir": "ltr",
+  "strings": {
+    "app.name": "DD's - Social Hoppa'",
+    "app.tagline": "The social dashboard with an attitude... yours!",
+    "app.byline": "Another quality offering from Dollhouse Deviants",
+    "shell.batch": "Batch 0 shell — the dashboard arrives in Batch 2."
+  }
+}

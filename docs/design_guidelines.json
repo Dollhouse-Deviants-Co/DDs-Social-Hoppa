@@ -1,0 +1,96 @@
+{
+  "theme": "light",
+  "archetype": "3 (Pastel & Soft) - Neo-Brutalist Variant",
+  "design_philosophy": "Neo-brutalism meets soft pastels. Sharp black borders, heavy offset shadows, and structural grids contrast with playful pastel backgrounds. It creates an energetic, highly functional, yet approachable command center for managing 20+ social platforms.",
+  "colors": {
+    "background": "#FDFBF7",
+    "foreground": "#0A0A0A",
+    "primary": "#FFF455",
+    "primary_foreground": "#0A0A0A",
+    "secondary": "#A1EEBD",
+    "secondary_foreground": "#0A0A0A",
+    "accent": "#FF71CD",
+    "accent_foreground": "#FFFFFF",
+    "muted": "#E0E0E0",
+    "muted_foreground": "#525252",
+    "border": "#0A0A0A",
+    "surface": "#FFFFFF",
+    "chart": [
+      "#FFF455",
+      "#A1EEBD",
+      "#FF71CD",
+      "#FF9B50",
+      "#4CC9FE"
+    ]
+  },
+  "typography": {
+    "font_family": {
+      "heading": "'Cabinet Grotesk', sans-serif",
+      "body": "'Work Sans', sans-serif"
+    },
+    "scales": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-bold",
+      "body": "text-base font-medium leading-relaxed",
+      "small": "text-sm font-semibold tracking-wide uppercase"
+    }
+  },
+  "spacing_and_layout": {
+    "container_padding": "p-6 sm:p-8",
+    "grid_gap": "gap-6 sm:gap-8",
+    "radius": "rounded-xl",
+    "shadows": {
+      "neo_brutal": "shadow-[4px_4px_0px_0px_rgba(10,10,10,1)]",
+      "neo_brutal_lg": "shadow-[8px_8px_0px_0px_rgba(10,10,10,1)]",
+      "neo_brutal_hover": "hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(10,10,10,1)] transition-all"
+    },
+    "borders": "border-2 border-[#0A0A0A]"
+  },
+  "components": {
+    "card": "bg-white border-2 border-[#0A0A0A] rounded-xl shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] p-6",
+    "button_primary": "bg-[#FFF455] text-[#0A0A0A] border-2 border-[#0A0A0A] rounded-lg px-6 py-3 font-bold uppercase tracking-wide shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(10,10,10,1)] transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
+    "button_secondary": "bg-[#A1EEBD] text-[#0A0A0A] border-2 border-[#0A0A0A] rounded-lg px-6 py-3 font-bold uppercase tracking-wide shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(10,10,10,1)] transition-all active:translate-x-[4px] active:translate-y-[4px] active:shadow-none",
+    "input": "bg-white border-2 border-[#0A0A0A] rounded-lg px-4 py-3 font-medium focus:outline-none focus:ring-2 focus:ring-[#FF71CD] focus:border-[#0A0A0A] shadow-[2px_2px_0px_0px_rgba(10,10,10,1)]",
+    "badge": "bg-[#FF71CD] text-white border-2 border-[#0A0A0A] rounded-full px-3 py-1 text-xs font-bold uppercase shadow-[2px_2px_0px_0px_rgba(10,10,10,1)]"
+  },
+  "media": {
+    "images": [
+      {
+        "category": "mascot",
+        "url": "https://images.unsplash.com/photo-1631368060670-53a94323fa90?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDJ8MHwxfHNlYXJjaHwyfHxyYWJiaXQlMjBtYXNjb3QlMjBmbGF0fGVufDB8fHx8MTc3NDcyMDQyNnww&ixlib=rb-4.1.0&q=85",
+        "description": "Hoppa the rabbit mascot. Use in the top-left sidebar as a logo, in the AI assistant header, and on empty states."
+      },
+      {
+        "category": "background",
+        "url": "https://images.pexels.com/photos/2457317/pexels-photo-2457317.png?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Vibrant geometric abstract background. Use for the login/register page split screen."
+      },
+      {
+        "category": "avatar_1",
+        "url": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60",
+        "description": "User profile avatar for settings."
+      },
+      {
+        "category": "avatar_2",
+        "url": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&auto=format&fit=crop&q=60",
+        "description": "Secondary user profile avatar for comments."
+      }
+    ]
+  },
+  "icons": {
+    "library": "@phosphor-icons/react",
+    "instruction": "Use 'Bold' or 'Fill' weight for all icons to match the neo-brutalist aesthetic."
+  },
+  "instructions_to_main_agent": [
+    "Build a Neo-brutalist Dashboard. All cards, buttons, dialogs, and inputs MUST have a 2px solid black border and a hard offset shadow (e.g., shadow-[4px_4px_0px_0px_rgba(10,10,10,1)]).",
+    "Use pastel background colors for different cards to create organized chaos (e.g. Yellow for main stats, Mint for success, Pink for AI Assistant, Soft Blue for calendar).",
+    "Install Google Fonts: 'Cabinet Grotesk' for headings and 'Work Sans' for body text. Apply them globally in Tailwind config.",
+    "Install @phosphor-icons/react (for UI icons) and react-icons (for social media brand logos like FaFacebook, FaInstagram, FaTiktok, FaReddit, SiOnlyfans, etc).",
+    "Create the specific features: 1) Dashboard Overview, 2) Platform Connection Cards (for 20+ networks + Custom Niche Add Form via Dialog), 3) Post Composer (textarea, media upload, scheduler, multi-platform toggle), 4) Calendar View for posts, 5) AI Assistant Panel ('The Hoppa'), 6) Comment/Engagement panel, 7) Analytics Overview, 8) User Settings, 9) Login/Register.",
+    "Implement Shadcn UI for Tabs, Dialog, Select, and Calendar. STRICTLY override their default minimalist styling to match the Neo-brutalist rules (add border-2 border-black, shadow-[4px_4px_0px_0px_rgba(0,0,0,1)], remove default gray borders).",
+    "The AI Assistant ('The Hoppa') should have a persistent chat box or slide-out panel on the dashboard. Use the mascot image in the chat header.",
+    "ALL interactive elements and key information must include 'data-testid' attributes (e.g., data-testid='post-submit-btn').",
+    "Ensure generous spacing: p-6 or p-8 inside bordered containers."
+  ]
+}
