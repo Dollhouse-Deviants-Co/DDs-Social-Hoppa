@@ -16,6 +16,7 @@
     "heat.lane.groups": "Groups",
     "heat.lane.people": "People",
     "heat.placeholder.note": "A first sketch of your heat, built from the topics you picked yourself. When your accounts connect, this fills with what your people are actually talking about — weighted by the apps you really use, never by who pays.",
+    "heat.real.note": "Your heat, built from your own posts and the people actually talking to you — ranked by your usage and your topics, never by who pays.",
     "heat.empty.topics": "Pick a few topics you care about and they will show up here.",
     "heat.empty.conversations": "Quiet for now — the conversations your friends are having gather here once your accounts connect.",
     "heat.empty.groups": "Your groups show up here once your accounts connect.",

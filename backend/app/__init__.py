@@ -28,6 +28,7 @@ def create_app(test_config=None):
 
     from .accessibility import accessibility_bp
     from .auth import auth_bp
+    from .connections import connections_bp
     from .dashboard import dashboard_bp
     from .payments.routes import payments_bp
     from .platforms.twitter import twitter_bp
@@ -39,6 +40,7 @@ def create_app(test_config=None):
     app.register_blueprint(payments_bp)
     app.register_blueprint(accessibility_bp)
     app.register_blueprint(dashboard_bp)
+    app.register_blueprint(connections_bp)
 
     @app.route("/healthz")
     def healthz():
@@ -52,6 +54,9 @@ def create_app(test_config=None):
         # Batch 2: seed the persona preset library (same discipline).
         from .presets_data import seed_presets
         seed_presets()
+        # Batch 3: seed the platform capability ledger (same discipline).
+        from .platforms.capabilities_seed import seed_capabilities
+        seed_capabilities()
 
     return app
 

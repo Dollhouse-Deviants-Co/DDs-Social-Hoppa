@@ -366,6 +366,7 @@ class InteractionSignal(db.Model):
     platform = db.Column(db.String(50), nullable=False)
     platform_event_id = db.Column(db.String(255), nullable=True)
     actor_platform_id = db.Column(db.String(255), nullable=True)
+    actor_handle = db.Column(db.String(255), nullable=True)
     actor_display_name = db.Column(db.String(255), nullable=True)
     signal_type = db.Column(db.String(32), nullable=False, default="reply")  # reply | mention
     content_excerpt = db.Column(db.Text, nullable=True)
@@ -414,6 +415,69 @@ class PlatformCapability(db.Model):
     rel_location = db.Column(db.Boolean, nullable=False, default=False)
 
     notes = db.Column(db.Text, nullable=True)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Aggregator (Batch 3): synced inbox + per-device dashboard layout
+# ---------------------------------------------------------------------------
+
+class InboxItem(db.Model):
+    """One synced item in the user's unified inbox.
+
+    The sync engine upserts every item a provider returns here — the
+    user's own posts (kind="own_post", mirrored into posts +
+    platform_posts) and the mentions/replies other people aim at them
+    (kind="mention" | "reply"). Upsert key is (user, platform,
+    platform_item_id): re-syncing refreshes engagement, never duplicates.
+    Items from the FakeProvider carry demo=True and are labelled as demo
+    wherever they surface — demo data is a test/dev fixture, never
+    presented as the user's real data.
+    """
+
+    __tablename__ = "inbox_items"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "platform", "platform_item_id",
+                            name="uq_inbox_user_platform_item"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    social_account_id = db.Column(db.Integer, db.ForeignKey("social_accounts.id"), nullable=True)
+    platform = db.Column(db.String(50), nullable=False)
+    platform_item_id = db.Column(db.String(255), nullable=False)
+    kind = db.Column(db.String(32), nullable=False, default="mention")  # own_post | mention | reply
+    author_platform_id = db.Column(db.String(255), nullable=True)
+    author_handle = db.Column(db.String(255), nullable=True)
+    author_display_name = db.Column(db.String(255), nullable=True)
+    body = db.Column(db.Text, nullable=False, default="")
+    in_reply_to_id = db.Column(db.String(255), nullable=True)
+    topics = db.Column(db.JSON, nullable=False, default=list)
+    engagement = db.Column(db.JSON, nullable=False, default=dict)
+    demo = db.Column(db.Boolean, nullable=False, default=False)
+    occurred_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    synced_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class DeviceLayout(db.Model):
+    """Per-device dashboard plate layout (VISION-FIRSTRUN.md §1).
+
+    Settings sync server-side per account; how the plates are arranged
+    is a per-DEVICE choice on top — the desktop can dig into analytics
+    while the phone keeps the on-the-fly plates up front. layout is
+    {"order": [plate_id, ...], "hidden": [plate_id, ...]} with plate
+    ids validated against the dashboard's known plates at write time.
+    """
+
+    __tablename__ = "device_layouts"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "device_key", name="uq_layout_user_device"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    device_key = db.Column(db.String(120), nullable=False)
+    layout = db.Column(db.JSON, nullable=False, default=dict)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
 
 

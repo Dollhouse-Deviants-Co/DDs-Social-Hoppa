@@ -71,11 +71,15 @@ from .auth import current_user
 from .extensions import db
 from .i18n import t
 from .models import (
+    DeviceLayout,
     DimensionScore,
+    InboxItem,
     Interest,
+    InteractionSignal,
     PersonaProfile,
     Preset,
     RepresentationRequest,
+    SocialAccount,
 )
 from .quiz.scoring import behavior_hints
 
@@ -407,20 +411,156 @@ def remove_interest(interest_id):
     return jsonify({"ok": True})
 
 
+# ---------------------------------------------------------------------------
+# Heat (Batch 3: real lanes from synced data; honest placeholder before)
+#
+# Sonja's heat spec (VISUAL-REVIEW.md): organized by CATEGORY, weighted
+# by the user's OWN usage, never promoted to drive traffic, no data
+# selling. Topics rank by engagement on the user's own content plus
+# their interest picks; People come from interaction_signals with the
+# rare-voice flag (a friend who almost never comments showing up IS
+# the signal). Nothing is invented: with no synced data the lanes fall
+# back to the labeled placeholder, fed by interest picks only.
+# ---------------------------------------------------------------------------
+
+RARE_VOICE_MAX_SIGNALS = 2
+
+
+def _engagement_total(item):
+    eng = item.engagement or {}
+    return sum(int(eng.get(k, 0) or 0) for k in ("likes", "replies", "reposts"))
+
+
+def _heat_real(user, locale):
+    items = InboxItem.query.filter_by(user_id=user.id).all()
+    signals = InteractionSignal.query.filter_by(user_id=user.id).all()
+    interests = (Interest.query.filter_by(user_id=user.id, kind="topic")
+                 .all())
+    interest_by_value = {row.value.lower(): row for row in interests}
+
+    # Topics: engagement on the user's own content, per hashtag, with
+    # interest picks merged in (a pick the data also shows ranks by
+    # both; a pick alone still shows, labelled as a pick).
+    topic_scores = {}
+    for item in items:
+        weight = _engagement_total(item) if item.kind == "own_post" else 1
+        for topic in item.topics or []:
+            entry = topic_scores.setdefault(
+                topic, {"label": topic, "score": 0, "source": "synced"})
+            entry["score"] += weight
+    for value, row in interest_by_value.items():
+        entry = topic_scores.get(value)
+        if entry is None:
+            topic_scores[value] = {
+                "label": row.value, "score": row.weight,
+                "source": "interest_pick"}
+        else:
+            entry["score"] += row.weight
+            entry["source"] = "synced+interest"
+    topics_lane = sorted(
+        topic_scores.values(), key=lambda e: (-e["score"], e["label"]))[:12]
+
+    # Conversations: replies/mentions grouped by the post they answer.
+    threads = {}
+    for item in items:
+        if item.kind not in ("mention", "reply"):
+            continue
+        key = item.in_reply_to_id or item.platform_item_id
+        entry = threads.setdefault(key, {
+            "label": (item.body or "")[:80],
+            "platform": item.platform,
+            "in_reply_to_id": item.in_reply_to_id,
+            "count": 0, "score": 0,
+        })
+        entry["count"] += 1
+        entry["score"] += 1 + _engagement_total(item)
+    conversations_lane = sorted(
+        threads.values(), key=lambda e: (-e["score"], e["label"]))[:12]
+
+    # Groups: only what signals actually carry — no invented groups.
+    group_counts = {}
+    for signal in signals:
+        for group in signal.shared_groups or []:
+            group_counts[group] = group_counts.get(group, 0) + 1
+    groups_lane = [
+        {"label": name, "count": count, "source": "synced"}
+        for name, count in sorted(
+            group_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:12]
+    ]
+
+    # People: interaction frequency + recency from signals. An author
+    # with very few lifetime signals who shows up is a rare voice —
+    # flagged, because that is exactly the notable event in the spec.
+    people = {}
+    for signal in signals:
+        key = signal.actor_platform_id or signal.actor_handle or "unknown"
+        entry = people.setdefault(key, {
+            "label": signal.actor_display_name or signal.actor_handle or key,
+            "handle": signal.actor_handle,
+            "platform": signal.platform,
+            "count": 0, "last_seen": None,
+        })
+        entry["count"] += 1
+        if signal.occurred_at is not None and (
+                entry["last_seen"] is None
+                or signal.occurred_at > entry["last_seen"]):
+            entry["last_seen"] = signal.occurred_at
+    people_lane = []
+    for entry in people.values():
+        rare = entry["count"] <= RARE_VOICE_MAX_SIGNALS
+        people_lane.append({
+            "label": entry["label"],
+            "handle": entry["handle"],
+            "platform": entry["platform"],
+            "count": entry["count"],
+            "last_seen": (entry["last_seen"].isoformat()
+                          if entry["last_seen"] else None),
+            "rare_voice": rare,
+            "notable": rare,
+        })
+    people_lane.sort(key=lambda e: (e["last_seen"] or "", e["count"]),
+                     reverse=True)
+
+    def lane(key, lane_items, empty_copy):
+        return {
+            "key": key,
+            "label": t(f"heat.lane.{key}", locale),
+            "status": "real",
+            "items": lane_items,
+            "empty_copy": empty_copy if not lane_items else None,
+        }
+
+    return {
+        "placeholder": False,
+        "note": t("heat.real.note", locale),
+        "labels": {
+            "trending": t("street.trending", locale),
+            "high_engagement": t("street.high_engagement", locale),
+        },
+        "lanes": [
+            lane("topics", topics_lane, t("heat.empty.topics", locale)),
+            lane("conversations", conversations_lane,
+                 t("heat.empty.conversations", locale)),
+            lane("groups", groups_lane, t("heat.empty.groups", locale)),
+            lane("people", people_lane, t("heat.empty.people", locale)),
+        ],
+    }
+
+
 @dashboard_bp.route("/heat", methods=["GET"])
 def heat():
-    """PLACEHOLDER heat — interest-fed lanes only.
-
-    Sonja's heat spec (VISUAL-REVIEW.md): organized by category, weighted
-    by the user's own most-used apps, never promoted for traffic. None of
-    that data exists until accounts connect (Batch 3), so this returns
-    the four category lanes with honest placeholder copy; the Topics lane
-    carries the user's own interest picks and nothing invented.
-    """
     user, err = _require_user()
     if err:
         return err
     locale = user.locale or "en"
+    has_synced = (
+        SocialAccount.query.filter_by(user_id=user.id, status="connected").first()
+        is not None
+        and InboxItem.query.filter_by(user_id=user.id).first() is not None
+    )
+    if has_synced:
+        return jsonify(_heat_real(user, locale))
+
     topics = (Interest.query.filter_by(user_id=user.id, kind="topic")
               .order_by(Interest.weight.desc(), Interest.id.asc()).all())
 
@@ -450,6 +590,77 @@ def heat():
             lane("people", [], t("heat.empty.people", locale)),
         ],
     })
+
+
+# ---------------------------------------------------------------------------
+# Per-device dashboard layout (VISION-FIRSTRUN.md §1, Batch 3)
+#
+# One experience, every device — but plate arrangement is a per-device
+# choice: desktop digs into analytics, the phone keeps the quick plates
+# up front. Layouts are stored server-side per (user, device_key) and
+# validated against the dashboard's known plates at write time.
+# ---------------------------------------------------------------------------
+
+KNOWN_PLATES = ("feed", "heat", "waiting", "compose", "posts", "calendar", "jax")
+
+
+def _default_layout():
+    return {"order": list(KNOWN_PLATES), "hidden": []}
+
+
+def _layout_json(row):
+    if row is None:
+        return _default_layout()
+    layout = row.layout or {}
+    return {
+        "order": layout.get("order") or list(KNOWN_PLATES),
+        "hidden": layout.get("hidden") or [],
+    }
+
+
+@dashboard_bp.route("/layout/<device_key>", methods=["GET"])
+def get_layout(device_key):
+    user, err = _require_user()
+    if err:
+        return err
+    row = DeviceLayout.query.filter_by(
+        user_id=user.id, device_key=device_key).first()
+    return jsonify({"device_key": device_key, "layout": _layout_json(row),
+                    "known_plates": list(KNOWN_PLATES)})
+
+
+@dashboard_bp.route("/layout/<device_key>", methods=["PUT"])
+def set_layout(device_key):
+    user, err = _require_user()
+    if err:
+        return err
+    if not device_key or len(device_key) > 120:
+        return jsonify({"error": "device_key is required (up to 120 characters)."}), 400
+    data = request.get_json(silent=True) or {}
+    order = data.get("order")
+    hidden = data.get("hidden", [])
+    if not isinstance(order, list) or not order:
+        return jsonify({"error": "order must be a non-empty list of plate ids."}), 400
+    if not isinstance(hidden, list):
+        return jsonify({"error": "hidden must be a list of plate ids."}), 400
+    unknown = sorted({p for p in order + hidden if p not in KNOWN_PLATES})
+    if unknown:
+        return jsonify({
+            "error": "Unknown plate(s): " + ", ".join(unknown)
+                     + ". Known plates: " + ", ".join(KNOWN_PLATES)
+        }), 400
+    # Dedupe, first-seen order kept; hidden may only name ordered plates.
+    order = list(dict.fromkeys(order))
+    hidden = [p for p in dict.fromkeys(hidden) if p in order]
+    row = DeviceLayout.query.filter_by(
+        user_id=user.id, device_key=device_key).first()
+    if row is None:
+        row = DeviceLayout(user_id=user.id, device_key=device_key)
+        db.session.add(row)
+    row.layout = {"order": order, "hidden": hidden}
+    db.session.commit()
+    return jsonify({"device_key": device_key, "layout": _layout_json(row),
+                    "known_plates": list(KNOWN_PLATES)})
 
 
 # ---------------------------------------------------------------------------

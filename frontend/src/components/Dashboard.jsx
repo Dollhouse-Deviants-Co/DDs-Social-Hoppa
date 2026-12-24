@@ -3,18 +3,84 @@ import { t } from '../i18n';
 import JaxPanel from './JaxPanel';
 import Tooltip from './Tooltip';
 
-// Dashboard shell (Batch 2). Plate order per the ratified proposal:
-// Feed, Heat, Waiting On You, Compose (up front), Your Posts (quiet),
-// Your Day (calendar), Jax ambient. Everything here is an honest
-// placeholder until accounts connect in Batch 3 — plates say so in
-// their own copy; nothing invents posts, people, or numbers.
+// Dashboard (Batch 2 shell, Batch 3 data). Plate order is the user's
+// per-device choice: the layout is stored server-side per account
+// under a device key kept on this device (VISION-FIRSTRUN.md §1), and
+// plates render in that order, minus the hidden ones. The Feed plate
+// is the unified inbox — the user's own posts plus the mentions and
+// replies aimed at them, across every connected app — and Waiting On
+// You is the same stream narrowed to what needs an answer. Before
+// anything connects, both plates say so honestly; demo data is
+// labelled demo wherever it shows.
+
+const DEVICE_KEY_STORAGE = 'hoppa.device-key';
+const KNOWN_PLATES = ['feed', 'heat', 'waiting', 'compose', 'posts', 'calendar', 'jax'];
+
+function deviceKey() {
+  try {
+    let key = localStorage.getItem(DEVICE_KEY_STORAGE);
+    if (!key) {
+      key = 'device-' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem(DEVICE_KEY_STORAGE, key);
+    }
+    return key;
+  } catch {
+    return 'device-web';
+  }
+}
+
+function useInbox(query) {
+  const [data, setData] = useState(null);
+  const [signedOut, setSignedOut] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const r = await fetch('/inbox' + (query ? '?' + query : ''));
+        if (!live) return;
+        if (r.status === 401) { setSignedOut(true); return; }
+        if (r.ok) setData(await r.json());
+      } catch { /* API down — empty state stands */ }
+    })();
+    return () => { live = false; };
+  }, [query]);
+  return { data, signedOut };
+}
+
+function InboxList({ items }) {
+  return (
+    <ul className="heat-items">
+      {items.map((item) => (
+        <li key={item.platform + ':' + item.platform_item_id}>
+          <strong>
+            {item.kind === 'own_post'
+              ? t('inbox.you')
+              : (item.author_display_name || item.author_handle || '')}
+          </strong>
+          {' · '}{item.platform}{' · '}
+          {item.occurred_at ? new Date(item.occurred_at).toLocaleString() : ''}
+          {item.demo ? ' · ' + t('inbox.demo') : ''}
+          <br />{item.body}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function FeedPlate() {
+  const { data, signedOut } = useInbox('');
   return (
     <section className="plate plate-wide" aria-label={t('dash.feed.title')}>
       <h2>{t('dash.feed.title')}</h2>
-      <p>{t('dash.feed.placeholder')}</p>
-      <p className="lane-chip">{t('street.trending')}</p>
+      {signedOut && <p>{t('dash.signin')}</p>}
+      {data && data.items.length > 0 ? (
+        <InboxList items={data.items} />
+      ) : (
+        <>
+          <p>{t('dash.feed.placeholder')}</p>
+          <p className="lane-chip">{t('street.trending')}</p>
+        </>
+      )}
     </section>
   );
 }
@@ -60,7 +126,11 @@ function HeatPlate() {
                 {lane.items.length > 0 ? (
                   <ul className="heat-items">
                     {lane.items.map((item) => (
-                      <li key={item.label}>{item.label}</li>
+                      <li key={item.label}>
+                        {item.label}
+                        {typeof item.count === 'number' ? ' · ' + item.count : ''}
+                        {item.rare_voice ? ' · ' + t('dash.heat.rare_voice') : ''}
+                      </li>
                     ))}
                   </ul>
                 ) : (
@@ -84,10 +154,16 @@ function HeatPlate() {
 }
 
 function WaitingPlate() {
+  const { data, signedOut } = useInbox('kind=mention,reply');
   return (
     <section className="plate" aria-label={t('dash.waiting.title')}>
       <h2>{t('dash.waiting.title')}</h2>
-      <p>{t('dash.waiting.placeholder')}</p>
+      {signedOut && <p>{t('dash.signin')}</p>}
+      {data && data.items.length > 0 ? (
+        <InboxList items={data.items} />
+      ) : (
+        <p>{t('dash.waiting.placeholder')}</p>
+      )}
     </section>
   );
 }
@@ -147,16 +223,41 @@ function CalendarPlate() {
   );
 }
 
+const PLATES = {
+  feed: FeedPlate,
+  heat: HeatPlate,
+  waiting: WaitingPlate,
+  compose: ComposePlate,
+  posts: PostsPlate,
+  calendar: CalendarPlate,
+  jax: JaxPanel,
+};
+
 export default function Dashboard() {
+  const [layout, setLayout] = useState({ order: KNOWN_PLATES, hidden: [] });
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const r = await fetch('/layout/' + encodeURIComponent(deviceKey()));
+        if (live && r.ok) {
+          const body = await r.json();
+          if (body.layout && Array.isArray(body.layout.order)) setLayout(body.layout);
+        }
+      } catch { /* default order stands */ }
+    })();
+    return () => { live = false; };
+  }, []);
+
+  const visible = layout.order.filter(
+    (id) => PLATES[id] && !layout.hidden.includes(id));
   return (
     <div className="dash-grid">
-      <FeedPlate />
-      <HeatPlate />
-      <WaitingPlate />
-      <ComposePlate />
-      <PostsPlate />
-      <CalendarPlate />
-      <JaxPanel />
+      {visible.map((id) => {
+        const Plate = PLATES[id];
+        return <Plate key={id} />;
+      })}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { useSettings } from '../settings/SettingsContext';
 import { IdentityPicker, ScenePicker } from './IdentityPicker';
 import { AppearancePicker } from './AppearancePicker';
 import { RepresentationRequests } from './RepresentationRequests';
+import { ConnectionsPanel } from './ConnectionsPanel';
 import ScrollTestBox from './ScrollTestBox';
 import Tooltip from './Tooltip';
 
@@ -80,6 +81,7 @@ export default function SettingsPanel() {
         </label>
       </div>
 
+      <ConnectionsPanel />
       <IdentityPicker />
       <AppearancePicker />
       <RepresentationRequests />
