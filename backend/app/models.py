@@ -36,6 +36,95 @@ class User(db.Model):
     terms_accepted_at = db.Column(db.DateTime(timezone=True), nullable=True)
     data_processing_consented_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
+    # Jax identity/presentation (Batch 2, expanded per Sonja Dec 23):
+    # male | female | trans-male | trans-female | non-binary |
+    # gender-fluid | agender | ambiguous | self-describe.
+    # USER-CHOSEN ONLY — never inferred from quiz scores (PLAN.md §4).
+    # Mirrored onto every persona profile the user holds; new profiles
+    # inherit it at formation time. jax_presentation_detail carries the
+    # free text when the choice is "self-describe".
+    jax_presentation = db.Column(db.String(32), nullable=True)
+    jax_presentation_detail = db.Column(db.String(120), nullable=True)
+
+    # Jax fur appearance (Batch 2 follow-on, Sonja Dec 23): fur base,
+    # pattern, markings, eye color — a detailed USER CHOICE grounded in
+    # real rabbit coats (app/appearance_data.py), so a user can portray
+    # themselves in their bunny. USER-CHOSEN ONLY, never inferred.
+    # Defaults are the most ordinary real coat, as a starting point.
+    fur_base = db.Column(db.String(32), nullable=False, default="black")
+    fur_pattern = db.Column(db.String(32), nullable=False, default="self")
+    markings = db.Column(db.String(32), nullable=False, default="none")
+    eye_color = db.Column(db.String(32), nullable=False, default="brown")
+    # Per-eye colors (heterochromia, Sonja Dec 23): two different
+    # colored eyes happen in nature — bunnies and people — so each eye
+    # is its own choice. eye_color_left/right are the source of truth;
+    # eye_color above mirrors the matched color when both eyes agree
+    # (falling back to the left eye) for older readers.
+    eye_color_left = db.Column(db.String(32), nullable=False, default="brown")
+    eye_color_right = db.Column(db.String(32), nullable=False, default="brown")
+
+    # Jax body & devices (Add run 2, Sonja Dec 23): ears, mobility aid,
+    # limb difference, fixed arm position, vision presentation, hearing
+    # devices per side, and opt-in Down syndrome features — first-class
+    # representation choices in the base build, never afterthoughts:
+    # the user is picking an avatar to represent themselves. Slugs and
+    # defaults live in app/appearance_data.py. USER-CHOSEN ONLY.
+    ears = db.Column(db.String(32), nullable=False, default="upright")
+    mobility_aid = db.Column(db.String(32), nullable=False, default="none")
+    limb_difference = db.Column(db.String(32), nullable=False, default="none")
+    arm_position = db.Column(db.String(32), nullable=False, default="natural")
+    vision_presentation = db.Column(
+        db.String(32), nullable=False, default="sighted")
+    hearing_left = db.Column(db.String(32), nullable=False, default="none")
+    hearing_right = db.Column(db.String(32), nullable=False, default="none")
+    down_syndrome_features = db.Column(
+        db.Boolean, nullable=False, default=False)
+
+    # Jax corrective items, prosthetics & extra devices (Add run 3,
+    # Sonja Dec 23): dental braces / clear aligners, corrective
+    # glasses, a prosthetic per limb (a limb may carry BOTH a limb
+    # difference and a prosthetic — never cross-validated away), an
+    # assistance dog, a communication aid, and a multi-select list of
+    # further devices. Slugs/defaults in app/appearance_data.py.
+    # USER-CHOSEN ONLY, never inferred.
+    dental = db.Column(db.String(32), nullable=False, default="none")
+    corrective_eyewear = db.Column(db.String(32), nullable=False, default="none")
+    prosthetic_arm_left = db.Column(db.String(32), nullable=False, default="none")
+    prosthetic_arm_right = db.Column(db.String(32), nullable=False, default="none")
+    prosthetic_leg_left = db.Column(db.String(32), nullable=False, default="none")
+    prosthetic_leg_right = db.Column(db.String(32), nullable=False, default="none")
+    communication_aid = db.Column(db.String(32), nullable=False, default="none")
+    assistance_dog = db.Column(db.Boolean, nullable=False, default=False)
+    extra_devices = db.Column(db.JSON, nullable=False, default=list)
+
+    # Jax amputation LEVELS (Add run 4, Sonja Dec 23): one level per
+    # limb — partial hand, below the elbow, at the shoulder, and the
+    # leg equivalents. They coexist with the coarse limb_difference
+    # above (kept as-is) and with the prosthetic fields: level +
+    # prosthetic on the same limb is a normal presentation, never
+    # cross-validated away. Slugs/defaults in app/appearance_data.py.
+    # USER-CHOSEN ONLY, never inferred. (The SHOWCASE rule — Jax is
+    # rendered full and visible, never cropped or hidden — binds the
+    # art phase; see VISION-FIRSTRUN.md Add run 4.)
+    amputation_arm_left = db.Column(db.String(32), nullable=False, default="none")
+    amputation_arm_right = db.Column(db.String(32), nullable=False, default="none")
+    amputation_leg_left = db.Column(db.String(32), nullable=False, default="none")
+    amputation_leg_right = db.Column(db.String(32), nullable=False, default="none")
+
+    # Jax stroke / one-sided weakness (Add run 5, Sonja Dec 23):
+    # hemiparesis — one whole side of the body weak, limp, unusable
+    # (stroke and similar conditions, at almost any age). The limp
+    # arms are a totally RELAXED arm per side, independent of the
+    # hemiparesis side and distinct from arm_position's fixed/held
+    # states: limp and stuck are different bodies. Facial droop
+    # portrayal is the user's call ONLY — default not_shown, never
+    # imposed; it can be a sore subject. Slugs/defaults in
+    # app/appearance_data.py. USER-CHOSEN ONLY, never inferred.
+    hemiparesis = db.Column(db.String(32), nullable=False, default="none")
+    facial_droop = db.Column(db.String(32), nullable=False, default="not_shown")
+    arm_limp_left = db.Column(db.Boolean, nullable=False, default=False)
+    arm_limp_right = db.Column(db.Boolean, nullable=False, default=False)
+
     # i18n: language is data, not code. Locale is stored per user from day one.
     locale = db.Column(db.String(10), nullable=False, default="en")
     timezone_name = db.Column(db.String(64), nullable=True)
@@ -149,6 +238,10 @@ class PersonaProfile(db.Model):
     version = db.Column(db.Integer, nullable=False, default=1)
     is_active_presentation = db.Column(db.Boolean, nullable=False, default=False)
     archived = db.Column(db.Boolean, nullable=False, default=False)
+    # Batch 2: the user's chosen Jax identity/presentation key for this
+    # profile (see User.jax_presentation for the value list). Copied from
+    # the user's standing choice at formation; never derived from scores.
+    presentation = db.Column(db.String(32), nullable=True)
     # Batch 1: PLAN.md §3.2 dimension→behavior mapping, stored as data on
     # every version (voice / comment-style / heat-weighting / presentation
     # hints per dimension). Batch 2 renders it; Batch 1 writes it.
@@ -322,6 +415,32 @@ class PlatformCapability(db.Model):
 
     notes = db.Column(db.Text, nullable=True)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Representation requests (Add run 3, Sonja Dec 23, 2026)
+# ---------------------------------------------------------------------------
+
+class RepresentationRequest(db.Model):
+    """A user's ask for a device, a representation, or anything else
+    the lists don't carry yet — plus bug reports. One-off devices exist
+    that nobody can research in advance, so there is a real place to
+    ask: the request is stored, listed back to its owner with an
+    honest status, and reviewable. Status words are plain and true:
+    received | in_review | planned | added | declined.
+    """
+
+    __tablename__ = "representation_requests"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    # assistive_device | representation | bug | other
+    category = db.Column(db.String(32), nullable=False)
+    title = db.Column(db.String(120), nullable=False)
+    details = db.Column(db.Text, nullable=False, default="")
+    # received | in_review | planned | added | declined
+    status = db.Column(db.String(32), nullable=False, default="received")
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 # ---------------------------------------------------------------------------

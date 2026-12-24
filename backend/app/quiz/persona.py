@@ -7,7 +7,7 @@ never deleted: restart/history rules live in PLAN.md §2.5, and persona
 data stays structurally separate from account content (posts).
 """
 from ..extensions import db
-from ..models import DimensionScore, PersonaProfile
+from ..models import DimensionScore, PersonaProfile, User
 from .scoring import PROFILE_FORM_THRESHOLD, behavior_hints, compute_scores, humor_style, stance_answer_count
 
 
@@ -25,12 +25,16 @@ def form_persona_version(user_id: int, stance: str):
     )
     version = (last.version + 1) if last else 1
 
+    user = db.session.get(User, user_id)
     profile = PersonaProfile(
         user_id=user_id,
         stance=stance,
         version=version,
         is_active_presentation=True,
         archived=False,
+        # Presentation is the user's standing choice, copied in — the
+        # quiz never infers it (PLAN.md §4).
+        presentation=user.jax_presentation if user else None,
         behavior_hints=behavior_hints(scores, humor_style(user_id, stance)),
     )
     db.session.add(profile)

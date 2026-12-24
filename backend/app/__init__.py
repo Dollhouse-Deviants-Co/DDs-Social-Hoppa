@@ -28,6 +28,7 @@ def create_app(test_config=None):
 
     from .accessibility import accessibility_bp
     from .auth import auth_bp
+    from .dashboard import dashboard_bp
     from .payments.routes import payments_bp
     from .platforms.twitter import twitter_bp
     from .quiz.routes import quiz_bp
@@ -37,6 +38,7 @@ def create_app(test_config=None):
     app.register_blueprint(quiz_bp)
     app.register_blueprint(payments_bp)
     app.register_blueprint(accessibility_bp)
+    app.register_blueprint(dashboard_bp)
 
     @app.route("/healthz")
     def healthz():
@@ -47,6 +49,9 @@ def create_app(test_config=None):
         # Batch 1: seed the quiz item bank (idempotent — safe every boot).
         from .quiz.seed import seed_quiz_items
         seed_quiz_items()
+        # Batch 2: seed the persona preset library (same discipline).
+        from .presets_data import seed_presets
+        seed_presets()
 
     return app
 

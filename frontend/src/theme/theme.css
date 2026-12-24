@@ -15,7 +15,19 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  /* Subdued MARBLING (VISUAL-REVIEW closing direction): the veining
+     lives on the app background ONLY, as a background layer — plates
+     are solid dark surfaces with no marbling on them. Veins are drawn
+     from neutral chrome-toned tokens (one metal), kept low-contrast so
+     the app never runs bright. */
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 600px at 15% -5%, color-mix(in srgb, var(--border) 26%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 90% 15%, color-mix(in srgb, var(--text-muted) 14%, transparent), transparent 55%),
+    linear-gradient(115deg, transparent 46%, color-mix(in srgb, var(--border) 20%, transparent) 48%, transparent 50%),
+    linear-gradient(63deg, transparent 62%, color-mix(in srgb, var(--text-muted) 10%, transparent) 63.5%, transparent 65%),
+    radial-gradient(700px 900px at 70% 90%, color-mix(in srgb, var(--border) 18%, transparent), transparent 60%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--sans);
   line-height: 1.45;
@@ -83,7 +95,24 @@ a { color: var(--link); }
   display: flex;
   flex-direction: column;
   border-inline: 1px solid var(--border);
-  background: var(--bg);
+  /* Translucent so the marbling ghosts through the shell; the plates
+     carry the readable content on solid dark surfaces. */
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+}
+
+/* Chrome nameplate treatment for the text lockup (one metal only —
+   chrome/silver; "Hoppa'" carries the pink glow, per the nameplate
+   spec: the A-word in chrome shimmer, Hoppa in its own color). */
+.metal-text {
+  background: linear-gradient(100deg,
+    var(--text-muted) 0%, var(--text-heading) 38%,
+    var(--text-muted) 62%, var(--text-heading) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  .metal-text { color: var(--text-heading); }
 }
 .shell-header {
   padding: 1rem 1.5rem 0.5rem;
@@ -247,4 +276,294 @@ code {
   color: var(--text-heading);
   border-radius: 4px;
   padding: 2px 6px;
+}
+
+/* ---- Dashboard plates (Batch 2) --------------------------------------
+   Plates are DARK solid surfaces pulled forward against the marbled
+   background — no marbling on plates, one consistent treatment per
+   family (plate consistency rule). */
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (min-width: 900px) {
+  .dash-grid { grid-template-columns: 1fr 1fr; }
+  .plate-wide { grid-column: 1 / -1; }
+}
+.plate {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem 1.25rem;
+  text-align: left;
+}
+.plate h2 { margin-top: 0.25rem; }
+.plate-quiet { color: var(--text-muted); }
+.plate-button {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent-strong);
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+.plate-button:disabled { opacity: 0.55; cursor: default; }
+.plate-button-quiet {
+  background: var(--surface-muted);
+  color: var(--text);
+  border-color: var(--border);
+}
+.lane-chip {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2rem 0.8rem;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+/* ---- Heat lanes ------------------------------------------------------- */
+.heat-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+.heat-lane {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+.heat-lane h3 { margin-top: 0; }
+.heat-items { margin: 0; padding-left: 1.1rem; }
+.heat-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.heat-add input {
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.heat-add button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+/* ---- Compose ---------------------------------------------------------- */
+.compose-box {
+  width: 100%;
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font: inherit;
+  resize: vertical;
+}
+.compose-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+
+/* ---- Jax panel -------------------------------------------------------- */
+.jax-head { display: flex; gap: 1rem; align-items: flex-start; }
+.jax-mark { fill: var(--text-heading); flex: none; }
+/* The scene slot: a framed area behind the one Jax, neutral treatment
+   until per-country scene art lands. No fake scenery. */
+.jax-scene {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background:
+    radial-gradient(120px 70px at 50% 0%, color-mix(in srgb, var(--border) 30%, transparent), transparent 70%),
+    var(--surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.jax-scene-label {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  font-size: 0.72rem;
+  text-align: center;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.jax-blend { font-size: 1.05rem; }
+.stance-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.stance-row button {
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+.stance-row button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent-strong);
+}
+
+/* Dimension readouts — meaning rides on the number + label, never the
+   bar's color alone. */
+.dim-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.dim-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 2fr minmax(120px, auto);
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.2rem 0;
+}
+.dim-bar {
+  display: block;
+  height: 10px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.dim-fill { display: block; height: 100%; background: var(--accent); }
+.dim-value { color: var(--text-muted); font-size: 0.9rem; text-align: right; }
+
+/* ---- Quiz runner (dip-your-toes, inside the Jax panel) ---------------- */
+.quiz-runner { margin-top: 0.75rem; }
+.quiz-text { font-size: 1.1rem; }
+.quiz-scale { display: flex; gap: 0.5rem; }
+.quiz-scale button {
+  flex: 1;
+  min-height: 48px;
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.quiz-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+}
+
+/* ---- Preset gallery ----------------------------------------------------- */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.preset-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem 1.25rem;
+  text-align: left;
+}
+.preset-line {
+  border-inline-start: 3px solid var(--accent);
+  margin: 0.6rem 0;
+  padding-inline-start: 0.75rem;
+  color: var(--text);
+}
+.preset-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.preset-rules ul { margin: 0; padding-left: 1.1rem; }
+
+/* ---- Settings subsections: identity + scene ---------------------------- */
+.settings-subsection {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 1.25rem;
+}
+.identity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.identity-tile {
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 0.6rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+  min-height: 44px;
+  font: inherit;
+}
+.identity-tile-on { border-color: var(--accent); }
+.identity-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0.4rem;
+}
+.identity-art-note { font-size: 0.72rem; color: var(--text-muted); text-align: center; }
+.identity-label { font-size: 1rem; text-align: center; }
+.identity-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.9rem;
+}
+.identity-detail input {
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem;
+  font-size: 1rem;
+  min-height: 44px;
+  min-width: 260px;
+}
+.identity-detail button {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent-strong);
+  border-radius: 6px;
+  padding: 0.55rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+  min-height: 44px;
 }

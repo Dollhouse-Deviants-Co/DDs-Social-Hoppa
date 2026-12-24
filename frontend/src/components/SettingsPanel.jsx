@@ -1,5 +1,8 @@
 import { PALETTE_LABELS, PALETTE_ORDER, palettes } from '../theme/palettes';
 import { useSettings } from '../settings/SettingsContext';
+import { IdentityPicker, ScenePicker } from './IdentityPicker';
+import { AppearancePicker } from './AppearancePicker';
+import { RepresentationRequests } from './RepresentationRequests';
 import ScrollTestBox from './ScrollTestBox';
 import Tooltip from './Tooltip';
 
@@ -76,6 +79,11 @@ export default function SettingsPanel() {
             value={settings.text_scale} onChange={set('text_scale')} />
         </label>
       </div>
+
+      <IdentityPicker />
+      <AppearancePicker />
+      <RepresentationRequests />
+      <ScenePicker />
 
       <div className="settings-test-area">
         <h3>Try it here — live, at actual size</h3>
