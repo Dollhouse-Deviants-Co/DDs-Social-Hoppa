@@ -168,6 +168,7 @@ def apply_preset(slug):
         is_active_presentation=True,
         archived=False,
         presentation=presentation,
+        preset_slug=preset.slug,
         behavior_hints=behavior_hints(scores, preset.voice_pack.get("humor_style")),
     )
     db.session.add(profile)

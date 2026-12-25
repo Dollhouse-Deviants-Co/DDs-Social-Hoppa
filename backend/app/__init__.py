@@ -28,6 +28,7 @@ def create_app(test_config=None):
 
     from .accessibility import accessibility_bp
     from .auth import auth_bp
+    from .composer import composer_bp
     from .connections import connections_bp
     from .dashboard import dashboard_bp
     from .payments.routes import payments_bp
@@ -41,6 +42,7 @@ def create_app(test_config=None):
     app.register_blueprint(accessibility_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(connections_bp)
+    app.register_blueprint(composer_bp)
 
     @app.route("/healthz")
     def healthz():

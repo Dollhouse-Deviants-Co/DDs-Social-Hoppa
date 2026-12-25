@@ -242,6 +242,10 @@ class PersonaProfile(db.Model):
     # profile (see User.jax_presentation for the value list). Copied from
     # the user's standing choice at formation; never derived from scores.
     presentation = db.Column(db.String(32), nullable=True)
+    # Which preset formed this profile, when one did (Batch 4: the
+    # composer shapes drafts with that preset's voice pack). Quiz-formed
+    # profiles leave this null — no preset is claimed for them.
+    preset_slug = db.Column(db.String(80), nullable=True)
     # Batch 1: PLAN.md §3.2 dimension→behavior mapping, stored as data on
     # every version (voice / comment-style / heat-weighting / presentation
     # hints per dimension). Batch 2 renders it; Batch 1 writes it.
@@ -308,6 +312,19 @@ class Post(db.Model):
     media = db.Column(db.JSON, nullable=False, default=list)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
+    # Composer (Batch 4). Rows the sync engine mirrors in (Batch 3) keep
+    # source="synced"; the composer only ever lists or acts on
+    # source="composer" rows, and the status machine below is only read
+    # for those. A composer draft moves draft -> approved -> (scheduled)
+    # -> sending -> sent|failed, and ONLY through the approval-gated
+    # paths in app/composer.py — approved_at is the gate's record.
+    source = db.Column(db.String(16), nullable=False, default="synced")  # synced | composer
+    status = db.Column(db.String(32), nullable=False, default="draft")
+    target_platforms = db.Column(db.JSON, nullable=False, default=list)
+    reply_to_inbox_item_id = db.Column(
+        db.Integer, db.ForeignKey("inbox_items.id"), nullable=True)
+    approved_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
 
 class ScheduledPost(db.Model):
     __tablename__ = "scheduled_posts"
@@ -337,6 +354,10 @@ class DraftSuggestion(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    # The composer draft this suggestion belongs to (Batch 4); picking a
+    # suggestion loads its body into that draft. Nullable for any
+    # pre-composer rows.
+    post_id = db.Column(db.Integer, db.ForeignKey("posts.id"), nullable=True)
     kind = db.Column(db.String(32), nullable=False, default="comment")  # comment | post
     body = db.Column(db.Text, nullable=False)
     rationale = db.Column(db.JSON, nullable=False, default=dict)

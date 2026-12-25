@@ -23,12 +23,28 @@ HOPPA_ENABLE_FAKE=1) and its output is never presented as real user
 data. TwitterProvider talks to the real X API with the account's stored
 token; it is exercised in tests with the HTTP layer mocked.
 """
+import hashlib
 import os
 from datetime import datetime, timedelta, timezone
 
 import requests
 
 TWITTER_API = "https://api.twitter.com/2"
+
+# Per-platform post length caps the composer validates against
+# (Batch 4). A draft aimed at several apps is held to the strictest
+# cap among its targets, so what the user approves is what can send.
+CHAR_LIMITS = {
+    "twitter": 280,
+    "bluesky": 300,
+    "mastodon": 500,
+    "fake": 280,
+}
+DEFAULT_CHAR_LIMIT = 280
+
+
+def char_limit(platform):
+    return CHAR_LIMITS.get(platform, DEFAULT_CHAR_LIMIT)
 
 
 def _engagement(metrics):
@@ -117,6 +133,27 @@ class TwitterProvider:
         # already receives them via fetch_mentions with kind="reply".
         return []
 
+    def post(self, account, body, in_reply_to_id=None):
+        """Send one post through the real X API (Batch 4). Raises
+        RuntimeError carrying the API's own status and words on
+        failure — the composer records it verbatim, never silently."""
+        payload = {"text": body}
+        if in_reply_to_id:
+            payload["reply"] = {"in_reply_to_tweet_id": str(in_reply_to_id)}
+        resp = requests.post(
+            f"{TWITTER_API}/tweets",
+            headers={"Authorization": f"Bearer {account.access_token}",
+                     "Content-Type": "application/json"},
+            json=payload,
+            timeout=30,
+        )
+        if resp.status_code >= 400:
+            raise RuntimeError(
+                f"X API error {resp.status_code}: {(resp.text or '')[:300]}")
+        data = resp.json() or {}
+        return {"platform_post_id": (data.get("data") or {}).get("id"),
+                "demo": False}
+
 
 class FakeProvider:
     """Deterministic demo fixture. Every item is stamped demo by the
@@ -183,6 +220,14 @@ class FakeProvider:
 
     def fetch_replies(self, account):
         return []
+
+    def post(self, account, body, in_reply_to_id=None):
+        """Deterministic demo send: the returned id is a hash of the
+        send, stamped demo like everything this fixture produces."""
+        digest = hashlib.sha256(
+            f"{account.id}:{in_reply_to_id}:{body}".encode("utf-8")
+        ).hexdigest()[:16]
+        return {"platform_post_id": f"fake-sent-{digest}", "demo": True}
 
 
 # ---------------------------------------------------------------------------
